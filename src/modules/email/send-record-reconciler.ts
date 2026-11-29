@@ -34,7 +34,7 @@ class EmailSendRecordReconciler extends BaseServiceLifecycle {
             return;
         }
 
-        await EmailSendRecordModel.assertUpdateSuccess(
+        await EmailSendRecordModel.assertUpdateOneSuccess(
             {
                 _id: sendRecord._id,
                 attemptId: sendRecord.attemptId,
@@ -102,10 +102,10 @@ class EmailSendRecordReconciler extends BaseServiceLifecycle {
                 'attemptId',
             ])
             .sort({
-                /* eslint-disable perfectionist/sort-objects */
+
                 updatedAt: 1,
                 _id: 1,
-                /* eslint-enable perfectionist/sort-objects */
+
             })
             .limit(100)
             .lean();
@@ -130,7 +130,7 @@ class EmailSendRecordReconciler extends BaseServiceLifecycle {
     #scheduleReconciliation() {
         if (this.#reconciliationPromise || this.lifecycleCancellationSignal.aborted) return;
         this.#reconciliationPromise = this.#reconcileBatch()
-            .catch((error) => {
+            .catch((error: unknown) => {
                 if (!this.lifecycleCancellationSignal.aborted) {
                     this.logger.error('Email send record reconciliation failed', error);
                 }

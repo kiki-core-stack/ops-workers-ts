@@ -89,7 +89,7 @@ export class BullMqWorkerGroup {
                             throw new Error(`Worker stopped unexpectedly: ${worker.name}`);
                         }
                     },
-                    (error) => {
+                    (error: unknown) => {
                         if (!closing) {
                             closeFailed = true;
                             this.#logger.error(

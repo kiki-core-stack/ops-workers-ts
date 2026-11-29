@@ -35,8 +35,8 @@ export async function gracefulExit(mainModule?: MainModule) {
 
                         bullMqRedisConnection.disconnect();
                         redisClient.close();
-                        await wsIoClient.disconnect().catch((error) => errors.push(error));
-                        await mongoose.disconnect().catch((error) => errors.push(error));
+                        await wsIoClient.disconnect().catch((error: unknown) => errors.push(error));
+                        await mongoose.disconnect().catch((error: unknown) => errors.push(error));
 
                         if (errors.length) throw new AggregateError(errors, 'Resource cleanup failed');
                     },
@@ -49,7 +49,7 @@ export async function gracefulExit(mainModule?: MainModule) {
 
             logger.success('Graceful shutdown completed');
         })
-        .catch((error) => {
+        .catch((error: unknown) => {
             logger.error('Graceful shutdown failed', error);
             process.exit(1);
         }));

@@ -7,7 +7,8 @@ import type { LeanedEmailProvider } from '@kcs-project/pack/providers/email';
 import { getOrCreateEmailProviderInstance } from '@kcs-project/pack/providers/email';
 import { EmailProviderError } from '@kcs-project/pack/providers/email/error';
 import { jobOutboxEventPayloadVariants } from '@kcs-project/pack/schemas/job';
-import { getErrorMessage } from '@kcs-project/pack/utils/error';
+import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
+import { getErrorMessage } from '@kikiutils/shared/general';
 import type { Logger } from '@kikiutils/shared/logger/types';
 import {
     UnrecoverableError,
@@ -39,7 +40,7 @@ export function createEmailSendJobBullMqWorker(logger: Logger) {
                 _id: providerId,
                 usedAt: { $exists: false },
             },
-            { $set: { usedAt: new Date() } },
+            { $set: { usedAt: new EnhancedDate() } },
             // Keeps updatedAt intact so the marker does not fail an admin's concurrent not-modified update.
             { timestamps: false },
         );
@@ -86,7 +87,7 @@ export function createEmailSendJobBullMqWorker(logger: Logger) {
                 .lean();
         } catch (error) {
             const status = hasRetryRemaining(job) ? EmailSendRecordStatus.Pending : EmailSendRecordStatus.Failed;
-            await EmailSendRecordModel.assertUpdateSuccess(
+            await EmailSendRecordModel.assertUpdateOneSuccess(
                 {
                     _id: emailSendRecord._id,
                     attemptId,
@@ -105,7 +106,7 @@ export function createEmailSendJobBullMqWorker(logger: Logger) {
             return;
         }
 
-        const $set: NonNullable<UpdateQuery<EmailSendRecord>['$set']> = { status: EmailSendRecordStatus.Failed };
+        const $set: Partial<EmailSendRecord> = { status: EmailSendRecordStatus.Failed };
         const $unset: NonNullable<UpdateQuery<EmailSendRecord>['$unset']> = { attemptId: true };
         let retryableError: Error | undefined;
         if (!emailProviders.length) $set.failureReason = '沒有可用的服務商';
@@ -146,7 +147,7 @@ export function createEmailSendJobBullMqWorker(logger: Logger) {
             }
         }
 
-        await EmailSendRecordModel.assertUpdateSuccess(
+        await EmailSendRecordModel.assertUpdateOneSuccess(
             {
                 _id: emailSendRecord._id,
                 attemptId,

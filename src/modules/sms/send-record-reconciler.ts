@@ -34,7 +34,7 @@ class SmsSendRecordReconciler extends BaseServiceLifecycle {
             return;
         }
 
-        await SmsSendRecordModel.assertUpdateSuccess(
+        await SmsSendRecordModel.assertUpdateOneSuccess(
             {
                 _id: sendRecord._id,
                 attemptId: sendRecord.attemptId,
@@ -102,10 +102,10 @@ class SmsSendRecordReconciler extends BaseServiceLifecycle {
                 'attemptId',
             ])
             .sort({
-                /* eslint-disable perfectionist/sort-objects */
+
                 updatedAt: 1,
                 _id: 1,
-                /* eslint-enable perfectionist/sort-objects */
+
             })
             .limit(100)
             .lean();
@@ -130,7 +130,7 @@ class SmsSendRecordReconciler extends BaseServiceLifecycle {
     #scheduleReconciliation() {
         if (this.#reconciliationPromise || this.lifecycleCancellationSignal.aborted) return;
         this.#reconciliationPromise = this.#reconcileBatch()
-            .catch((error) => {
+            .catch((error: unknown) => {
                 if (!this.lifecycleCancellationSignal.aborted) {
                     this.logger.error('Sms send record reconciliation failed', error);
                 }

@@ -9,9 +9,9 @@ import type {
 } from '@kcs-project/pack/models/job/outbox-event';
 import { SmsSendRecordModel } from '@kcs-project/pack/models/sms/send-record';
 import { jobOutboxEventPayloadVariants } from '@kcs-project/pack/schemas/job';
-import { getErrorMessage } from '@kcs-project/pack/utils/error';
 import { getDefaultMongooseConnection } from '@kikiutils/mongoose/connection';
 import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
+import { getErrorMessage } from '@kikiutils/shared/general';
 import type {
     ClientSession,
     GetLeanResultType,
@@ -45,7 +45,7 @@ class JobOutboxEventPublisherModule extends BaseServiceLifecycle {
     // Private methods
     async #claimNextOutboxEvent() {
         const now = new EnhancedDate();
-        const publishLeaseUntil = now.toAddSeconds(30);
+        const publishLeaseUntil = now.addSeconds(30);
         return await JobOutboxEventModel
             .findOneAndUpdate(
                 {
@@ -65,10 +65,10 @@ class JobOutboxEventPublisherModule extends BaseServiceLifecycle {
                 { returnDocument: 'after' },
             )
             .sort({
-                /* eslint-disable perfectionist/sort-objects */
+
                 nextPublishAt: 1,
                 _id: 1,
-                /* eslint-enable perfectionist/sort-objects */
+
             })
             .lean()
             .exec();
