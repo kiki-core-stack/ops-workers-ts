@@ -12,4 +12,5 @@ minimumReleaseAgeExcludes = [
   "@kikiutils/eslint-config", # TODO: remove it
   "@kikiutils/mongoose", # TODO: remove it
   "@kikiutils/shared", # TODO: remove it
+  "ws.io-client", # TODO: remove it
 ]
