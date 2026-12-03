@@ -1,17 +1,15 @@
-import { EmailSendRecordStatus } from '@kcs-project/pack/constants/email';
 import { JobType } from '@kcs-project/pack/constants/job';
-import { SmsSendRecordStatus } from '@kcs-project/pack/constants/sms';
-import { EmailSendRecordModel } from '@kcs-project/pack/models/email/send-record';
 import { JobOutboxEventModel } from '@kcs-project/pack/models/job/outbox-event';
 import type {
     JobOutboxEvent,
     JobOutboxEventDocument,
 } from '@kcs-project/pack/models/job/outbox-event';
-import { SmsSendRecordModel } from '@kcs-project/pack/models/sms/send-record';
 import { jobOutboxEventPayloadVariants } from '@kcs-project/pack/schemas/job';
 import { getDefaultMongooseConnection } from '@kikiutils/mongoose/connection';
 import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import { getErrorMessage } from '@kikiutils/shared/general';
+import { createLogger } from '@kikiutils/shared/logger';
+import { delay } from '@kikiutils/shared/time';
 import type {
     ClientSession,
     GetLeanResultType,
@@ -20,435 +18,318 @@ import type {
 import { Types } from 'mongoose';
 import { nanoid } from 'nanoid';
 
-import { BaseServiceLifecycle } from '@/service/base-lifecycle';
+import type { ServiceModule } from '@/libs/service-module';
+import { runCleanups } from '@/libs/service-module';
 
-import {
-    emailSendJobQueue,
-    emailSendJobQueueName,
-} from './email/send-job/queue';
-import {
-    smsSendJobQueue,
-    smsSendJobQueueName,
-} from './sms/send-job/queue';
+import { emailModule } from './email';
+import type { SendChannelModule } from './send-channel';
+import { smsModule } from './sms';
 
 type LeanedJobOutboxEvent = GetLeanResultType<JobOutboxEvent, JobOutboxEventDocument, 'findOne'>;
 
-class JobOutboxEventPublisherModule extends BaseServiceLifecycle {
-    #jobOutboxEventDbChangeStream?: mongo.ChangeStream<JobOutboxEventDocument>;
-    #publishLoopPromise?: Promise<void>;
-    #wakePublishOutboxEventLoopResolver?: () => void;
+// Constants/Variables
+// A missing JobType fails to compile.
+const jobTypeHandlers: Readonly<Record<JobType, SendChannelModule>> = {
+    [JobType.SendEmail]: emailModule,
+    [JobType.SendSms]: smsModule,
+};
 
-    constructor() {
-        super('[module: job-outbox-event-publisher]');
-    }
+const logger = createLogger({ prefix: '[module: job-outbox-event-publisher]' });
+let changeStream: mongo.ChangeStream<JobOutboxEventDocument> | undefined;
+let publishLoopPromise: Promise<void> | undefined;
+let changeStreamReopenTimer: ReturnType<typeof setTimeout> | undefined;
+let signal: AbortSignal;
+// Aborted to wake the loop; an abort before the loop starts waiting still ends that wait immediately.
+let wakeController = new AbortController();
 
-    // Private methods
-    async #claimNextOutboxEvent() {
-        const now = new EnhancedDate();
-        const publishLeaseUntil = now.addSeconds(30);
-        return await JobOutboxEventModel
-            .findOneAndUpdate(
-                {
-                    $or: [
-                        { publishLeaseUntil: { $exists: false } },
-                        { publishLeaseUntil: { $lte: now } },
-                    ],
-                    nextPublishAt: { $lte: now },
-                },
-                {
-                    $inc: { publishAttemptCount: 1 },
-                    $set: {
-                        publishClaimId: nanoid(),
-                        publishLeaseUntil,
-                    },
-                },
-                { returnDocument: 'after' },
-            )
-            .sort({
-
-                nextPublishAt: 1,
-                _id: 1,
-
-            })
-            .lean()
-            .exec();
-    }
-
-    async #deletePublishedOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
-        const deleteResult = await JobOutboxEventModel.deleteOne({
-            _id: outboxEvent._id,
-            publishClaimId: outboxEvent.publishClaimId,
-        });
-
-        if (!deleteResult.deletedCount) {
-            this.logger.warn('Job outbox event was not deleted after publishing', { eventId: outboxEvent._id });
-        }
-    }
-
-    async #handlePublishOutboxEventFailure(outboxEvent: LeanedJobOutboxEvent, error: unknown) {
-        if (outboxEvent.publishAttemptCount >= 10) {
-            await this.#finalizeOutboxEventFailure(outboxEvent, error);
-            return;
-        }
-
-        const nextPublishAt = new EnhancedDate().addSeconds(5);
-        try {
-            const updateResult = await JobOutboxEventModel.updateOne(
-                {
-                    _id: outboxEvent._id,
-                    publishClaimId: outboxEvent.publishClaimId,
-                },
-                {
-                    $set: { nextPublishAt },
-                    $unset: {
-                        publishClaimId: 1,
-                        publishLeaseUntil: 1,
-                    },
-                },
-            );
-
-            if (!updateResult.matchedCount) {
-                this.logger.warn(
-                    'Job outbox event was not rescheduled because its claim changed',
-                    { eventId: outboxEvent._id },
-                );
-            }
-        } catch (retryError) {
-            // If this update fails, the existing lease will expire and repair will retry it.
-            this.logger.error(
-                'Failed to reschedule job outbox event after publish failure',
-                {
-                    error: retryError,
-                    eventId: outboxEvent._id,
-                    publishError: error,
-                },
-            );
-        }
-    }
-
-    async #finalizeOutboxEventFailure(outboxEvent: LeanedJobOutboxEvent, error: unknown) {
-        this.logger.error(
-            'Job outbox event publish failed',
+// Functions
+async function claimNextOutboxEvent() {
+    const now = new EnhancedDate();
+    return await JobOutboxEventModel
+        .findOneAndUpdate(
             {
-                error,
+                $or: [
+                    { publishLeaseUntil: { $exists: false } },
+                    { publishLeaseUntil: { $lte: now } },
+                ],
+                nextPublishAt: { $lte: now },
+            },
+            {
+                $inc: { publishAttemptCount: 1 },
+                $set: {
+                    publishClaimId: nanoid(),
+                    publishLeaseUntil: now.addSeconds(30),
+                },
+            },
+            { returnDocument: 'after' },
+        )
+        .sort({
+
+            nextPublishAt: 1,
+            _id: 1,
+
+        })
+        .lean()
+        .exec();
+}
+
+async function deletePublishedOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
+    const deleteResult = await JobOutboxEventModel.deleteOne({
+        _id: outboxEvent._id,
+        publishClaimId: outboxEvent.publishClaimId,
+    });
+
+    if (!deleteResult.deletedCount) logger.warn('Job outbox event was not deleted after publishing', { eventId: outboxEvent._id });
+}
+
+async function finalizeOutboxEventFailure(outboxEvent: LeanedJobOutboxEvent, error: unknown) {
+    logger.error(
+        'Job outbox event publish failed',
+        {
+            error,
+            eventId: outboxEvent._id,
+            publishAttemptCount: outboxEvent.publishAttemptCount,
+            type: outboxEvent.type,
+        },
+    );
+
+    const finalized = await getDefaultMongooseConnection().transaction(async (session) => {
+        const deleteResult = await JobOutboxEventModel.deleteOne(
+            {
+                _id: outboxEvent._id,
+                publishClaimId: outboxEvent.publishClaimId,
+            },
+            { session },
+        );
+
+        if (!deleteResult.deletedCount) return false;
+        await finalizeOutboxEventTarget(outboxEvent, getErrorMessage(error), session);
+        return true;
+    });
+
+    if (finalized) logger.warn('Job outbox event failure finalized', { eventId: outboxEvent._id });
+    else logger.warn('Job outbox event was not finalized because its claim changed', { eventId: outboxEvent._id });
+}
+
+async function finalizeOutboxEventTarget(outboxEvent: LeanedJobOutboxEvent, failureReason: string, session: ClientSession) {
+    const handler = getHandler(outboxEvent);
+    if (!handler) {
+        logger.error('Cannot finalize the target of an unhandled job outbox event type', { eventId: outboxEvent._id });
+        return;
+    }
+
+    const payloadParseResult = await jobOutboxEventPayloadVariants.safeParse(outboxEvent.type, outboxEvent.payload);
+    if (!payloadParseResult.success) {
+        // An invalid payload cannot identify a send record safely.
+        logger.error(
+            'Cannot finalize send record with invalid outbox payload',
+            {
+                error: payloadParseResult.error,
                 eventId: outboxEvent._id,
-                publishAttemptCount: outboxEvent.publishAttemptCount,
-                type: outboxEvent.type,
             },
         );
 
-        const finalized = await getDefaultMongooseConnection().transaction(async (session) => {
-            const deleteResult = await JobOutboxEventModel.deleteOne(
-                {
-                    _id: outboxEvent._id,
-                    publishClaimId: outboxEvent.publishClaimId,
-                },
-                { session },
-            );
-
-            if (!deleteResult.deletedCount) return false;
-
-            await this.#finalizeOutboxEventTarget(outboxEvent, getErrorMessage(error), session);
-            return true;
-        });
-
-        if (finalized) {
-            this.logger.warn('Job outbox event failure finalized', { eventId: outboxEvent._id });
-        } else {
-            this.logger.warn(
-                'Job outbox event was not finalized because its claim changed',
-                { eventId: outboxEvent._id },
-            );
-        }
+        return;
     }
 
-    async #finalizeOutboxEventTarget(outboxEvent: LeanedJobOutboxEvent, failureReason: string, session: ClientSession) {
-        switch (outboxEvent.type) {
-            case JobType.SendEmail: {
-                const payloadParseResult = await jobOutboxEventPayloadVariants.safeParse(
-                    JobType.SendEmail,
-                    outboxEvent.payload,
-                );
-
-                if (!payloadParseResult.success) {
-                    // An invalid payload cannot identify a send record safely.
-                    this.logger.error(
-                        'Cannot finalize email send record with invalid outbox payload',
-                        {
-                            error: payloadParseResult.error,
-                            eventId: outboxEvent._id,
-                        },
-                    );
-
-                    return;
-                }
-
-                const recordId = new Types.ObjectId(payloadParseResult.data.recordId);
-                const pendingUpdateResult = await EmailSendRecordModel.updateOne(
-                    {
-                        _id: recordId,
-                        status: EmailSendRecordStatus.Pending,
-                    },
-                    {
-                        $set: {
-                            failureReason,
-                            status: EmailSendRecordStatus.Failed,
-                        },
-                        $unset: { attemptId: 1 },
-                    },
-                    { session },
-                );
-
-                if (pendingUpdateResult.matchedCount) return;
-
-                const processingUpdateResult = await EmailSendRecordModel.updateOne(
-                    {
-                        _id: recordId,
-                        status: EmailSendRecordStatus.Processing,
-                    },
-                    {
-                        $set: {
-                            failureReason,
-                            status: EmailSendRecordStatus.DeliveryUnknown,
-                        },
-                        $unset: { attemptId: 1 },
-                    },
-                    { session },
-                );
-
-                if (!processingUpdateResult.matchedCount) {
-                    this.logger.warn(
-                        'Related email send record was already finalized or not found',
-                        {
-                            eventId: outboxEvent._id,
-                            recordId,
-                        },
-                    );
-                }
-
-                return;
-            }
-            case JobType.SendSms: {
-                const payloadParseResult = await jobOutboxEventPayloadVariants.safeParse(
-                    JobType.SendSms,
-                    outboxEvent.payload,
-                );
-
-                if (!payloadParseResult.success) {
-                    // An invalid payload cannot identify a send record safely.
-                    this.logger.error(
-                        'Cannot finalize sms send record with invalid outbox payload',
-                        {
-                            error: payloadParseResult.error,
-                            eventId: outboxEvent._id,
-                        },
-                    );
-
-                    return;
-                }
-
-                const recordId = new Types.ObjectId(payloadParseResult.data.recordId);
-                const pendingUpdateResult = await SmsSendRecordModel.updateOne(
-                    {
-                        _id: recordId,
-                        status: SmsSendRecordStatus.Pending,
-                    },
-                    {
-                        $set: {
-                            failureReason,
-                            status: SmsSendRecordStatus.Failed,
-                        },
-                        $unset: { attemptId: 1 },
-                    },
-                    { session },
-                );
-
-                if (pendingUpdateResult.matchedCount) return;
-
-                const processingUpdateResult = await SmsSendRecordModel.updateOne(
-                    {
-                        _id: recordId,
-                        status: SmsSendRecordStatus.Processing,
-                    },
-                    {
-                        $set: {
-                            failureReason,
-                            status: SmsSendRecordStatus.DeliveryUnknown,
-                        },
-                        $unset: { attemptId: 1 },
-                    },
-                    { session },
-                );
-
-                if (!processingUpdateResult.matchedCount) {
-                    this.logger.warn(
-                        'Related SMS send record was already finalized or not found',
-                        {
-                            eventId: outboxEvent._id,
-                            recordId,
-                        },
-                    );
-                }
-
-                return;
-            }
-            default: {
-                // Fails to compile when a JobType has no case.
-                outboxEvent satisfies never;
-                this.logger.error(
-                    'Cannot finalize the target of an unhandled job outbox event type',
-                    { eventId: (outboxEvent as LeanedJobOutboxEvent)._id },
-                );
-            }
-        }
-    }
-
-    async #processOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
-        try {
-            if (!await this.#publishOutboxEvent(outboxEvent)) return;
-            await this.#deletePublishedOutboxEvent(outboxEvent);
-        } catch (error) {
-            this.logger.error('process outbox event error:', error);
-            if (!this.lifecycleCancellationSignal.aborted) {
-                await this.#handlePublishOutboxEventFailure(outboxEvent, error);
-            }
-        }
-    }
-
-    async #publishOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
-        this.lifecycleCancellationSignal.throwIfAborted();
-
-        switch (outboxEvent.type) {
-            case JobType.SendEmail: {
-                const payloadParseResult = await jobOutboxEventPayloadVariants.safeParse(
-                    JobType.SendEmail,
-                    outboxEvent.payload,
-                );
-
-                if (!payloadParseResult.success) {
-                    // Retrying cannot repair an invalid payload.
-                    await this.#finalizeOutboxEventFailure(outboxEvent, payloadParseResult.error);
-                    return false;
-                }
-
-                const emailSendJobData = payloadParseResult.data;
-                await emailSendJobQueue.add(
-                    emailSendJobQueueName,
-                    emailSendJobData,
-                    { jobId: emailSendJobData.recordId },
-                );
-
-                return true;
-            }
-            case JobType.SendSms: {
-                const payloadParseResult = await jobOutboxEventPayloadVariants.safeParse(
-                    JobType.SendSms,
-                    outboxEvent.payload,
-                );
-
-                if (!payloadParseResult.success) {
-                    // Retrying cannot repair an invalid payload.
-                    await this.#finalizeOutboxEventFailure(outboxEvent, payloadParseResult.error);
-                    return false;
-                }
-
-                const smsSendJobData = payloadParseResult.data;
-                await smsSendJobQueue.add(smsSendJobQueueName, smsSendJobData, { jobId: smsSendJobData.recordId });
-                return true;
-            }
-            default: {
-                // Fails to compile when a JobType has no case; retrying cannot publish an unknown type.
-                outboxEvent satisfies never;
-                const unhandledOutboxEvent = outboxEvent as LeanedJobOutboxEvent;
-                await this.#finalizeOutboxEventFailure(
-                    unhandledOutboxEvent,
-                    new Error(`Unhandled job outbox event type: ${unhandledOutboxEvent.type}`),
-                );
-
-                return false;
-            }
-        }
-    }
-
-    async #runPublishOutboxEventLoop() {
-        while (!this.lifecycleCancellationSignal.aborted) {
-            try {
-                const claimedOutboxEvent = await this.#claimNextOutboxEvent();
-                if (!claimedOutboxEvent) {
-                    await this.#waitForPublishOutboxEventLoopWakeup();
-                    continue;
-                }
-
-                await this.#processOutboxEvent(claimedOutboxEvent);
-            } catch (error) {
-                if (this.lifecycleCancellationSignal.aborted) break;
-                this.logger.error('Job outbox publisher loop error', error);
-                await this.delayWithLifecycleCancellation(1000);
-            }
-        }
-    }
-
-    #wakePublishOutboxEventLoop() {
-        this.#wakePublishOutboxEventLoopResolver?.();
-    }
-
-    async #waitForPublishOutboxEventLoopWakeup() {
-        const signal = this.lifecycleCancellationSignal;
-        signal.throwIfAborted();
-        const promiseResolvers = Promise.withResolvers<void>();
-        let timer: ReturnType<typeof setTimeout>;
-
-        const finish = (settle: () => void) => {
-            clearTimeout(timer);
-            signal.removeEventListener('abort', onAbort);
-            if (this.#wakePublishOutboxEventLoopResolver === wake) {
-                this.#wakePublishOutboxEventLoopResolver = undefined;
-            }
-
-            settle();
-        };
-
-        function onAbort() {
-            finish(() => promiseResolvers.reject(signal.reason));
-        }
-
-        function wake() {
-            finish(promiseResolvers.resolve);
-        }
-
-        this.#wakePublishOutboxEventLoopResolver = wake;
-        timer = setTimeout(wake, 60 * 1000);
-        signal.addEventListener('abort', onAbort, { once: true });
-        if (signal.aborted) onAbort();
-
-        return await promiseResolvers.promise;
-    }
-
-    // Protected methods
-    protected async cleanupResources() {
-        await this.tryCleanup(async () => await this.#publishLoopPromise);
-        this.#publishLoopPromise = undefined;
-
-        await this.tryCleanup(async () => await this.#jobOutboxEventDbChangeStream?.close());
-        this.#jobOutboxEventDbChangeStream = undefined;
-    }
-
-    // Public methods
-    async start() {
-        return await this.executeStart(() => {
-            this.#jobOutboxEventDbChangeStream = JobOutboxEventModel.watch([{ $match: { operationType: 'insert' } }]);
-            this.#jobOutboxEventDbChangeStream.on('change', () => this.#wakePublishOutboxEventLoop());
-            this.#jobOutboxEventDbChangeStream.on(
-                'error',
-                (error) => {
-                    this.logger.error('Job outbox change stream error', error);
-                    this.#wakePublishOutboxEventLoop();
-                },
-            );
-
-            this.#publishLoopPromise = this.#runPublishOutboxEventLoop();
-        });
+    const recordId = new Types.ObjectId(payloadParseResult.data.recordId);
+    if (!await handler.markPublishFailed(recordId, failureReason, session)) {
+        logger.warn(
+            'Related send record was already finalized or not found',
+            {
+                eventId: outboxEvent._id,
+                recordId,
+            },
+        );
     }
 }
 
-export const jobOutboxEventPublisherModule = new JobOutboxEventPublisherModule();
+function getHandler(outboxEvent: LeanedJobOutboxEvent): SendChannelModule | undefined {
+    // Events stored before a type was removed can still be read with that type.
+    return jobTypeHandlers[outboxEvent.type];
+}
+
+/**
+ * Milliseconds until the earliest event becomes claimable: rescheduled events and expired leases produce no insert
+ * event, so waiting the full fallback would delay them.
+ */
+async function getNextClaimableDelay() {
+    const now = new EnhancedDate();
+    const [nextUnleasedEvent, nextLeasedEvent] = await Promise.all([
+        JobOutboxEventModel
+            .findOne({
+                $or: [
+                    { publishLeaseUntil: { $exists: false } },
+                    { publishLeaseUntil: { $lte: now } },
+                ],
+            })
+            .sort({ nextPublishAt: 1 })
+            .select('nextPublishAt')
+            .lean(),
+        JobOutboxEventModel
+            .findOne({ publishLeaseUntil: { $gt: now } })
+            .sort({ publishLeaseUntil: 1 })
+            .select('publishLeaseUntil')
+            .lean(),
+    ]);
+
+    const dueTimes = [
+        nextUnleasedEvent?.nextPublishAt.getTime(),
+        nextLeasedEvent?.publishLeaseUntil?.getTime(),
+    ].filter((time) => time !== undefined);
+
+    return Math.max(0, Math.min(60 * 1000, ...dueTimes.map((time) => time - Date.now())));
+}
+
+async function handlePublishOutboxEventFailure(outboxEvent: LeanedJobOutboxEvent, error: unknown) {
+    if (outboxEvent.publishAttemptCount >= 10) {
+        await finalizeOutboxEventFailure(outboxEvent, error);
+        return;
+    }
+
+    // 5s doubling up to 5 minutes, so the final failure comes after about 20 minutes rather than 50 seconds.
+    const retryDelaySeconds = Math.min(5 * 2 ** (outboxEvent.publishAttemptCount - 1), 5 * 60);
+    try {
+        const updateResult = await JobOutboxEventModel.updateOne(
+            {
+                _id: outboxEvent._id,
+                publishClaimId: outboxEvent.publishClaimId,
+            },
+            {
+                $set: { nextPublishAt: new EnhancedDate().addSeconds(retryDelaySeconds) },
+                $unset: {
+                    publishClaimId: 1,
+                    publishLeaseUntil: 1,
+                },
+            },
+        );
+
+        if (!updateResult.matchedCount) {
+            logger.warn('Job outbox event was not rescheduled because its claim changed', { eventId: outboxEvent._id });
+        }
+    } catch (retryError) {
+        // If this update fails, the existing lease will expire and repair will retry it.
+        logger.error(
+            'Failed to reschedule job outbox event after publish failure',
+            {
+                error: retryError,
+                eventId: outboxEvent._id,
+                publishError: error,
+            },
+        );
+    }
+}
+
+async function processOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
+    try {
+        if (!await publishOutboxEvent(outboxEvent)) return;
+        await deletePublishedOutboxEvent(outboxEvent);
+    } catch (error) {
+        logger.error('process outbox event error:', error);
+        if (!signal.aborted) await handlePublishOutboxEventFailure(outboxEvent, error);
+    }
+}
+
+async function publishOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
+    signal.throwIfAborted();
+    const handler = getHandler(outboxEvent);
+    if (!handler) {
+        // Retrying cannot publish an unknown type.
+        await finalizeOutboxEventFailure(outboxEvent, new Error(`Unhandled job outbox event type: ${outboxEvent.type}`));
+        return false;
+    }
+
+    const payloadParseResult = await jobOutboxEventPayloadVariants.safeParse(outboxEvent.type, outboxEvent.payload);
+    if (!payloadParseResult.success) {
+        // Retrying cannot repair an invalid payload.
+        await finalizeOutboxEventFailure(outboxEvent, payloadParseResult.error);
+        return false;
+    }
+
+    await handler.enqueue(payloadParseResult.data);
+    return true;
+}
+
+async function runPublishLoop() {
+    while (!signal.aborted) {
+        try {
+            const claimedOutboxEvent = await claimNextOutboxEvent();
+            if (!claimedOutboxEvent) {
+                await waitForPublishLoopWakeup();
+                continue;
+            }
+
+            await processOutboxEvent(claimedOutboxEvent);
+        } catch (error) {
+            if (signal.aborted) break;
+            logger.error('Job outbox publisher loop error', error);
+            await delay(1000, signal).catch(() => {
+                // Aborted; the loop condition ends the loop.
+            });
+        }
+    }
+}
+
+async function waitForPublishLoopWakeup() {
+    const waitMs = await getNextClaimableDelay();
+    await delay(
+        waitMs,
+        AbortSignal.any([
+            signal,
+            wakeController.signal,
+        ]),
+    ).catch(() => {
+        // Woken by a new event or aborted by shutdown; the loop re-checks the signal.
+    });
+
+    if (wakeController.signal.aborted) wakeController = new AbortController();
+}
+
+function wakePublishLoop() {
+    wakeController.abort();
+}
+
+function watchOutboxEventInserts() {
+    const stream = JobOutboxEventModel.watch([{ $match: { operationType: 'insert' } }]);
+    changeStream = stream;
+    stream.on('change', wakePublishLoop);
+    stream.on(
+        'error',
+        (error) => {
+            logger.error('Job outbox change stream error', error);
+            wakePublishLoop();
+            // Some errors leave the stream errored but not closed, so it is always replaced.
+            changeStreamReopenTimer ??= setTimeout(
+                () => {
+                    changeStreamReopenTimer = undefined;
+                    if (signal.aborted || changeStream !== stream) return;
+                    logger.warn('Reopening job outbox change stream');
+                    void stream.close().catch((closeError: unknown) => logger.error('Failed to close job outbox change stream', closeError));
+                    watchOutboxEventInserts();
+                    // Inserts between the old stream failing and the new one opening produce no change event.
+                    wakePublishLoop();
+                },
+                5000,
+            );
+        },
+    );
+}
+
+export const jobOutboxEventPublisherModule: ServiceModule = {
+    name: 'job-outbox-event-publisher',
+    async start(lifecycleSignal) {
+        signal = lifecycleSignal;
+        watchOutboxEventInserts();
+        publishLoopPromise = runPublishLoop();
+    },
+    async stop() {
+        await runCleanups(
+            'Job outbox event publisher',
+            [
+                async () => await publishLoopPromise,
+                () => clearTimeout(changeStreamReopenTimer),
+                async () => await changeStream?.close(),
+            ],
+        );
+    },
+};

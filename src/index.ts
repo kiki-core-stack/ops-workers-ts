@@ -6,10 +6,9 @@ import {
     gracefulExit,
     isShuttingDown,
 } from '@/graceful-exit';
-import type { MainModule } from '@/modules/main';
 
 // Constants/Variables
-let mainModule: MainModule | undefined;
+let stopModules: (() => Promise<void>) | undefined;
 
 // Functions
 function handleFatalError(error: unknown) {
@@ -21,18 +20,26 @@ function handleFatalError(error: unknown) {
 }
 
 // Register events and signals
-process.once('SIGINT', () => void gracefulExit(mainModule));
-process.once('SIGTERM', () => void gracefulExit(mainModule));
-process.once('SIGUSR2', () => void gracefulExit(mainModule));
+process.once('SIGINT', () => void gracefulExit(stopModules));
+process.once('SIGTERM', () => void gracefulExit(stopModules));
+process.once('SIGUSR2', () => void gracefulExit(stopModules));
 process.once('uncaughtException', handleFatalError);
 process.once('unhandledRejection', handleFatalError);
 
 // Start
-await (async () => {
-    if (isShuttingDown()) return;
-    await wsIoClient.connect();
-    if (isShuttingDown()) return;
-    mainModule = (await import('@/modules/main')).mainModule;
-    if (isShuttingDown()) return;
-    await mainModule.start();
-})();
+try {
+    await (async () => {
+        if (isShuttingDown()) return;
+        await wsIoClient.connect();
+        if (isShuttingDown()) return;
+        const mainModule = await import('@/modules/main');
+        stopModules = mainModule.stopModules;
+        if (isShuttingDown()) return;
+        await mainModule.startModules();
+    })();
+} catch (error) {
+    // Close already opened connections before exiting; the container restarts the service.
+    writeSync(process.stderr.fd, `Service startup failed: ${inspect(error)}\n`);
+    process.exitCode = 1;
+    await gracefulExit(stopModules);
+}

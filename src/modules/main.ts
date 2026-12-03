@@ -1,45 +1,56 @@
-import { BaseServiceLifecycle } from '@/service/base-lifecycle';
+import { logger } from '@/libs/logger';
+import type { ServiceModule } from '@/libs/service-module';
+import { runCleanups } from '@/libs/service-module';
 
 import { emailModule } from './email';
 import { jobOutboxEventPublisherModule } from './job-outbox-event-publisher';
 import { smsModule } from './sms';
 
-export class MainModule extends BaseServiceLifecycle {
-    readonly #startedModules: BaseServiceLifecycle[] = [];
+// Constants/Variables
+// The publisher starts last so queued jobs always have workers.
+const modules: ServiceModule[] = [
+    emailModule,
+    smsModule,
+    jobOutboxEventPublisherModule,
+];
 
-    constructor() {
-        super('[module: main]');
-    }
+const lifecycleController = new AbortController();
+const startedModules: ServiceModule[] = [];
+let startPromise: Promise<void> | undefined;
 
-    // Private methods
-    async #startChildModule(childModule: BaseServiceLifecycle) {
-        const cancelModuleLifecycle = () => void childModule.stop();
-        this.lifecycleCancellationSignal.addEventListener('abort', cancelModuleLifecycle, { once: true });
-        try {
-            await childModule.start();
-            this.#startedModules.push(childModule);
-        } finally {
-            this.lifecycleCancellationSignal.removeEventListener('abort', cancelModuleLifecycle);
-        }
-    }
-
-    // Protected methods
-    protected async cleanupResources() {
-        for (const module of [...this.#startedModules].reverse()) {
-            await this.tryCleanup(async () => await module.stop());
+export async function startModules() {
+    // A failed start is cleaned up by the caller's graceful exit, which bounds cleanup with its timeout.
+    return await (startPromise ??= (async () => {
+        for (const module of modules) {
+            lifecycleController.signal.throwIfAborted();
+            logger.info(`Starting module: ${module.name}`);
+            // Added before start so a partial start is still cleaned up.
+            startedModules.push(module);
+            await module.start(lifecycleController.signal);
         }
 
-        this.#startedModules.length = 0;
-    }
-
-    // Public methods
-    async start() {
-        return await this.executeStart(async () => {
-            await this.#startChildModule(emailModule);
-            await this.#startChildModule(smsModule);
-            await this.#startChildModule(jobOutboxEventPublisherModule);
-        });
-    }
+        logger.success('All modules started');
+    })());
 }
 
-export const mainModule = new MainModule();
+export async function stopModules() {
+    lifecycleController.abort(new Error('Service stopping'));
+    await startPromise?.catch(() => {
+        // A failed start is reported by its caller; started modules are still stopped below.
+    });
+
+    await stopStartedModules();
+}
+
+// Functions
+async function stopStartedModules() {
+    const modulesToStop = startedModules.toReversed();
+    startedModules.length = 0;
+    await runCleanups(
+        'Module',
+        modulesToStop.map((module) => async () => {
+            logger.info(`Stopping module: ${module.name}`);
+            await module.stop();
+        }),
+    );
+}
