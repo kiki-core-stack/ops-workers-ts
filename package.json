@@ -17,28 +17,25 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#840071ea46fdd148d2edee06b7641e5975a00067",
-    "@kikiutils/mongoose": "^9.0.3",
-    "@kikiutils/shared": "^20.1.2",
-    "axios": "^1.21.1",
-    "bullmq": "^6.7.6",
+    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#70d214f78b981b059bf98d5623c571d12148b90d",
+    "@kikiutils/mongoose": "^11.0.0",
+    "@kikiutils/shared": "^24.0.2",
+    "bullmq": "^6.7.10",
     "es-toolkit": "^1.53.2",
-    "http-proxy-agent": "^9.1.0",
-    "https-proxy-agent": "^9.1.0",
-    "mongoose": "^9.12.1",
+    "mongoose": "^9.13.1",
     "nanoid": "^6.0.2",
-    "nodemailer": "^10.5.0"
+    "nodemailer": "^10.6.2"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
-    "@kikiutils/eslint-config": "^11.0.1",
-    "@kikiutils/tsconfigs": "^7.0.0",
-    "@types/bun": "^1.4.4",
-    "eslint": "^10.14.0",
-    "knip": "^6.45.1",
+    "@kikiutils/eslint-config": "^12.0.5",
+    "@kikiutils/tsconfigs": "^8.0.0",
+    "@types/bun": "^1.4.5",
+    "eslint": "^10.16.0",
+    "knip": "^6.50.0",
     "nodemon": "^3.1.14",
     "pretty-bytes": "^7.2.0",
-    "type-fest": "^5.10.0",
+    "type-fest": "^6.0.3",
     "typescript": "^6.0.3"
   },
   "overrides": {
