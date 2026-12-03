@@ -27,8 +27,7 @@
     "https-proxy-agent": "^9.1.0",
     "mongoose": "^9.12.1",
     "nanoid": "^6.0.2",
-    "nodemailer": "^10.5.0",
-    "p-mutex": "^1.0.0"
+    "nodemailer": "^10.5.0"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
