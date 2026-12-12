@@ -17,11 +17,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#1813c33966492c2325f6373b4016a7eff8530d73",
+    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#b0108656fdea39a1586b1b6fb47e03cb20399472",
     "@kikiutils/mongoose": "^11.0.0",
     "@kikiutils/shared": "^24.5.0",
     "bullmq": "^6.7.13",
-    "es-toolkit": "^1.53.2",
+    "es-toolkit": "^1.54.0",
     "mongoose": "^9.13.4",
     "nanoid": "^6.0.2",
     "nodemailer": "^10.6.6"
