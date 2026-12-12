@@ -19,7 +19,7 @@
   "dependencies": {
     "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#1813c33966492c2325f6373b4016a7eff8530d73",
     "@kikiutils/mongoose": "^11.0.0",
-    "@kikiutils/shared": "^24.4.0",
+    "@kikiutils/shared": "^24.5.0",
     "bullmq": "^6.7.13",
     "es-toolkit": "^1.53.2",
     "mongoose": "^9.13.4",
