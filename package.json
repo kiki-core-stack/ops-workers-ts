@@ -20,19 +20,19 @@
     "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#6adfb093d2c1b73f0678339925f24bafb38c9e09",
     "@kikiutils/mongoose": "^11.0.0",
     "@kikiutils/shared": "^24.5.0",
-    "bullmq": "^6.7.13",
+    "bullmq": "^6.7.14",
     "es-toolkit": "^1.54.0",
     "mongoose": "^9.13.4",
     "nanoid": "^6.0.2",
-    "nodemailer": "^10.6.6"
+    "nodemailer": "^10.6.7"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@kikiutils/eslint-config": "^12.3.0",
     "@kikiutils/tsconfigs": "^8.0.0",
     "@types/bun": "^1.4.5",
-    "eslint": "^10.16.0",
-    "knip": "^6.55.0",
+    "eslint": "^10.17.0",
+    "knip": "^6.56.0",
     "nodemon": "^3.1.14",
     "pretty-bytes": "^7.2.0",
     "type-fest": "^6.0.3",
