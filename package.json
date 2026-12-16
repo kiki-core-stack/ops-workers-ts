@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#d3c9661f594efc92f465e908276812fe37611bc4",
+    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#894b91e5d7a856a170580557d34d3a44ee430056",
     "@kikiutils/mongoose": "^11.0.0",
     "@kikiutils/shared": "^25.1.0",
     "bullmq": "^6.7.14",
