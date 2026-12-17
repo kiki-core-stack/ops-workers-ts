@@ -9,7 +9,7 @@ cd "${SCRIPT_DIR}"
 . ./.env.development.local
 export NPM_CONFIG_REGISTRY
 
-[[ " $@ " =~ ' -c ' ]] && rm -rf ./bun.lock ./node_modules
+[[ " $* " =~ ' -c ' ]] && rm -rf ./bun.lock ./node_modules
 
 bun update --latest
 ./modify-files-permissions.sh

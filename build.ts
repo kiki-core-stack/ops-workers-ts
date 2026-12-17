@@ -20,13 +20,11 @@ export async function runBuild(options: BuildOptions = {}) {
     );
 
     const buildResult = await Bun.build({
+        ...options,
         entrypoints: options.entrypoints ?? [join(projectDirectoryPath, 'src/index.ts')],
         minify: true,
         outdir: outputDirectoryPath,
         packages: 'external',
-        plugins: options.plugins,
-        root: options.root,
-        splitting: options.splitting,
         target: 'bun',
         throw: false,
     });
