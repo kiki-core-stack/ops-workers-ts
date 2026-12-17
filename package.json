@@ -17,19 +17,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#894b91e5d7a856a170580557d34d3a44ee430056",
-    "@kikiutils/mongoose": "^11.0.0",
-    "@kikiutils/shared": "^25.1.0",
-    "bullmq": "^6.7.14",
+    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#a27f572eeee8a4294505f3ac0fc7080a15fcfd40",
+    "@kikiutils/mongoose": "^11.1.1",
+    "@kikiutils/shared": "^25.2.0",
+    "bullmq": "^6.7.15",
     "es-toolkit": "^1.54.0",
-    "mongoose": "^9.13.5",
+    "mongoose": "^9.13.6",
     "nanoid": "^6.0.2",
     "nodemailer": "^10.6.7"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
-    "@kikiutils/eslint-config": "^12.4.0",
-    "@kikiutils/tsconfigs": "^8.0.0",
+    "@kikiutils/eslint-config": "^12.5.0",
+    "@kikiutils/tsconfigs": "^8.1.0",
     "@types/bun": "^1.4.5",
     "eslint": "^10.17.0",
     "knip": "^6.56.0",
