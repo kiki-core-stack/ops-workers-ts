@@ -25,7 +25,8 @@ import { emailModule } from './email';
 import type { SendChannelModule } from './send-channel';
 import { smsModule } from './sms';
 
-type LeanedJobOutboxEvent = GetLeanResultType<JobOutboxEvent, JobOutboxEventDocument, 'findOne'>;
+// Every event handled here comes from claimNextOutboxEvent, which sets publishClaimId.
+type LeanedJobOutboxEvent = GetLeanResultType<JobOutboxEvent, JobOutboxEventDocument, 'findOne'> & { publishClaimId: string };
 
 // Constants/Variables
 // A missing JobType fails to compile.
@@ -64,12 +65,10 @@ async function claimNextOutboxEvent() {
             { returnDocument: 'after' },
         )
         .sort({
-
             nextPublishAt: 1,
             _id: 1,
-
         })
-        .lean()
+        .lean<LeanedJobOutboxEvent>()
         .exec();
 }
 
@@ -187,7 +186,7 @@ async function handlePublishOutboxEventFailure(outboxEvent: LeanedJobOutboxEvent
         return;
     }
 
-    // 5s doubling up to 5 minutes, so the final failure comes after about 20 minutes rather than 50 seconds.
+    // 5s doubling up to 5 minutes, so the final failure comes after about 20 minutes.
     const retryDelaySeconds = Math.min(5 * 2 ** (outboxEvent.publishAttemptCount - 1), 5 * 60);
     try {
         const updateResult = await JobOutboxEventModel.updateOne(
@@ -208,7 +207,7 @@ async function handlePublishOutboxEventFailure(outboxEvent: LeanedJobOutboxEvent
             logger.warn('Job outbox event was not rescheduled because its claim changed', { eventId: outboxEvent._id });
         }
     } catch (retryError) {
-        // If this update fails, the existing lease will expire and repair will retry it.
+        // If this update fails, the lease expires and the publish loop reclaims the event.
         logger.error(
             'Failed to reschedule job outbox event after publish failure',
             {

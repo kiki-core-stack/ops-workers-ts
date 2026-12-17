@@ -101,33 +101,30 @@ export function createSendJobWorker<P extends SendProviderDocType, L extends { _
         const $set: Partial<SendRecordDocType> = { status: SendRecordStatus.Failed };
         const $unset: Record<string, true> = { attemptId: true };
         let retryableError: Error | undefined;
-        if (!providers.length) $set.failureReason = '沒有可用的服務商';
-        else {
-            for (const provider of providers) {
-                $set.provider = provider._id;
-                try {
-                    const sendResult = await options.providers.get(provider).send(sendRecord, signal);
-                    $set.providerTransactionId = sendResult.transactionId;
-                    $set.status = SendRecordStatus.Succeeded;
-                    // An earlier provider's failure may be set; MongoDB rejects setting and unsetting the same field.
-                    delete $set.failureReason;
-                    $unset.failureReason = true;
+        for (const provider of providers) {
+            $set.provider = provider._id;
+            try {
+                const sendResult = await options.providers.get(provider).send(sendRecord, signal);
+                if (sendResult.transactionId !== undefined) $set.providerTransactionId = sendResult.transactionId;
+                $set.status = SendRecordStatus.Succeeded;
+                // An earlier provider's failure may be set; MongoDB rejects setting and unsetting the same field.
+                delete $set.failureReason;
+                $unset.failureReason = true;
+                break;
+            } catch (error) {
+                $set.failureReason = getErrorMessage(error);
+                if (!(error instanceof ProviderError) || error.outcome === 'unknown') {
+                    $set.status = SendRecordStatus.DeliveryUnknown;
                     break;
-                } catch (error) {
-                    $set.failureReason = getErrorMessage(error);
-                    if (!(error instanceof ProviderError) || error.outcome === 'unknown') {
-                        $set.status = SendRecordStatus.DeliveryUnknown;
-                        break;
-                    }
-
-                    if (error.retryable) retryableError ??= error;
                 }
-            }
 
-            if ($set.status === SendRecordStatus.Failed) $set.failureReason ??= '沒有可用的服務商';
-            if ($set.status === SendRecordStatus.Failed && retryableError && hasRetryRemaining(job)) {
-                $set.status = SendRecordStatus.Pending;
+                if (error.retryable) retryableError ??= error;
             }
+        }
+
+        if ($set.status === SendRecordStatus.Failed) $set.failureReason ??= '沒有可用的服務商';
+        if ($set.status === SendRecordStatus.Failed && retryableError && hasRetryRemaining(job)) {
+            $set.status = SendRecordStatus.Pending;
         }
 
         await sendRecordModel.assertUpdateOneSuccess(
