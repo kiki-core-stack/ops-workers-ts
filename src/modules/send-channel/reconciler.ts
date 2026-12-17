@@ -98,7 +98,6 @@ export function createSendRecordReconciler<P extends SendProviderDocType, L exte
     async function reconcileProcessingSendRecord(sendRecord: StaleSendRecord) {
         const job = await queue.getJob(sendRecord._id.toString());
         if (!job) {
-            // A removed job does not prove whether the provider was called, so re-enqueuing could send twice.
             await markSendRecordDeliveryUnknown(sendRecord, `${jobLabel} is no longer available`);
             return;
         }
@@ -115,7 +114,6 @@ export function createSendRecordReconciler<P extends SendProviderDocType, L exte
                 return;
             case 'failed':
             default:
-                // A failed/stalled queue job does not prove that the provider was never reached.
                 await markSendRecordDeliveryUnknown(sendRecord, `${jobLabel} ended without a confirmed delivery result`);
         }
     }
@@ -139,10 +137,8 @@ export function createSendRecordReconciler<P extends SendProviderDocType, L exte
                 'status',
             ])
             .sort({
-
                 updatedAt: 1,
                 _id: 1,
-
             })
             .limit(100)
             .lean<StaleSendRecord[]>()))).flat();

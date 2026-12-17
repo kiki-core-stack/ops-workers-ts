@@ -10,6 +10,7 @@ export const bullMqRedisConnection = createBunRedisClient(
         REDIS_URL || 'redis://127.0.0.1:6379',
         {
             enableOfflineQueue: false,
+            // The uint32 maximum, so the client keeps reconnecting instead of giving up.
             maxRetries: 4294967295,
         },
     ),
