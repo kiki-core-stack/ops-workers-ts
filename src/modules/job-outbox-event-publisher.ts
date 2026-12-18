@@ -262,9 +262,7 @@ async function runPublishLoop() {
         } catch (error) {
             if (signal.aborted) break;
             logger.error('Job outbox publisher loop error', error);
-            await delay(1000, signal).catch(() => {
-                // Aborted; the loop condition ends the loop.
-            });
+            await delay(1000, signal);
         }
     }
 }
@@ -277,9 +275,7 @@ async function waitForPublishLoopWakeup() {
             signal,
             wakeController.signal,
         ]),
-    ).catch(() => {
-        // Woken by a new event or aborted by shutdown; the loop re-checks the signal.
-    });
+    );
 
     if (wakeController.signal.aborted) wakeController = new AbortController();
 }
