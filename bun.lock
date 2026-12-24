@@ -4,9 +4,9 @@
   "workspaces": {
     "": {
       "dependencies": {
-        "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#95df87e1c132fad49e9d70559603181cc590677a",
+        "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#15e8faa3593a1f337a5c6538e017915fe2895177",
         "@kikiutils/mongoose": "^11.2.0",
-        "@kikiutils/shared": "^25.2.0",
+        "@kikiutils/shared": "^26.0.0",
         "bullmq": "^6.9.0",
         "es-toolkit": "^1.54.0",
         "mongoose": "^9.13.6",
@@ -15,7 +15,7 @@
       },
       "devDependencies": {
         "@antfu/eslint-config": "^10.0.0",
-        "@kikiutils/eslint-config": "^12.5.1",
+        "@kikiutils/eslint-config": "^12.6.0",
         "@kikiutils/tsconfigs": "^8.1.1",
         "@types/bun": "^1.5.0",
         "eslint": "^10.17.0",
@@ -112,23 +112,23 @@
 
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
 
-    "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.9", "", {}, "sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA=="],
+    "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.10", "", {}, "sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w=="],
 
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
-    "@kcs-project/pack": ["@kiki-core-stack/pack@github:kiki-core-stack/pack#95df87e", { "dependencies": { "axios": "^1.22.0", "date-fns": "^4.4.0", "es-toolkit": "^1.54.0", "file-type": "^22.4.0", "http-proxy-agent": "^9.1.0", "https-proxy-agent": "^9.1.0", "ipaddr.js": "^2.5.0", "lru-cache": "^11.6.6", "msgpackr": "^2.1.4", "nanoid": "^6.0.2", "node-ciphers": "^7.0.0", "on-change": "^6.0.2", "ts-extras": "^3.0.2", "type-fest": "^6.0.3", "ws.io-client": "^1.2.0", "zod": "^4.6.7" }, "peerDependencies": { "@kikiutils/mongoose": "^11.2.0", "@kikiutils/shared": "^25.2.0", "@simplewebauthn/server": "^14.2.1", "hono": "^5.0.4", "hono-openapi": "^1.7.0", "mongoose": "^9.13.6", "nodemailer": "^11.1.0", "sharp": "^0.35.6" }, "optionalPeers": ["@simplewebauthn/server", "hono", "hono-openapi", "mongoose", "nodemailer", "sharp"] }, "kiki-core-stack-pack-95df87e", "sha512-BLrsqbugl3PPSmeMDtPuDSqOvbfJvx5eiMb375yomKJ4htJBd2Ch3t9ue/zkU658xZ8KUVmOH8VQoazzOvs67g=="],
+    "@kcs-project/pack": ["@kiki-core-stack/pack@github:kiki-core-stack/pack#15e8faa", { "dependencies": { "axios": "^1.23.0", "date-fns": "^4.4.0", "es-toolkit": "^1.54.0", "file-type": "^22.4.0", "http-proxy-agent": "^9.1.0", "https-proxy-agent": "^9.1.0", "ipaddr.js": "^2.5.0", "lru-cache": "^11.6.6", "msgpackr": "^2.1.4", "nanoid": "^6.0.2", "node-ciphers": "^7.0.0", "on-change": "^6.0.2", "ts-extras": "^3.0.2", "type-fest": "^6.0.3", "ws.io-client": "^1.2.1", "zod": "^4.6.7" }, "peerDependencies": { "@kikiutils/mongoose": "^11.2.0", "@kikiutils/shared": "^26.0.0", "@simplewebauthn/server": "^14.2.1", "hono": "^5.0.5", "hono-openapi": "^1.7.0", "mongoose": "^9.13.6", "nodemailer": "^11.1.0", "sharp": "^0.35.6" }, "optionalPeers": ["@simplewebauthn/server", "hono", "hono-openapi", "mongoose", "nodemailer", "sharp"] }, "kiki-core-stack-pack-15e8faa", "sha512-9Cgj9XNMbin7aqv3XC7XzMkcyvCtENlzGniQReD/dPTQsVQmrj41oR+ziAANQ0eG0gXRxPBEqPWSe3Y2JEQ37Q=="],
 
     "@keyv/bigmap": ["@keyv/bigmap@1.3.1", "", { "dependencies": { "hashery": "^1.4.0", "hookified": "^1.15.0" }, "peerDependencies": { "keyv": "^5.6.0" } }, "sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ=="],
 
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
-    "@kikiutils/eslint-config": ["@kikiutils/eslint-config@12.5.1", "", { "dependencies": { "@kikiutils/eslint-plugin-vue": "^10.13.0", "@typescript-eslint/eslint-plugin": "^8.76.0", "eslint-plugin-better-tailwindcss": "^4.12.0", "eslint-plugin-format": "^2.0.1", "eslint-plugin-promise": "^7.3.0", "eslint-plugin-typefest": "^1.7.1", "vue-eslint-parser": "^10.5.1" }, "peerDependencies": { "@antfu/eslint-config": "^10.0.0", "eslint": "^10.13.0", "tailwindcss": "^4.3.3", "ts-extras": "^3.0.0", "type-fest": "^6.0.3", "typescript": "^6.0.3" }, "optionalPeers": ["eslint", "tailwindcss"] }, "sha512-tUo1EJg9OM5TRwixmGeVHYO2uWSSB+pPj+LCovD+XjTjS9fadhCaMWlH94/IebIno97xNt7u+DoxmyTwlJSprQ=="],
+    "@kikiutils/eslint-config": ["@kikiutils/eslint-config@12.6.0", "", { "dependencies": { "@eslint-community/eslint-utils": "^4.10.1", "@kikiutils/eslint-plugin-vue": "^10.13.0", "@typescript-eslint/eslint-plugin": "^8.77.0", "eslint-plugin-better-tailwindcss": "^4.12.0", "eslint-plugin-format": "^2.0.1", "eslint-plugin-promise": "^7.3.0", "eslint-plugin-typefest": "^1.7.1", "vue-eslint-parser": "^10.5.1" }, "peerDependencies": { "@antfu/eslint-config": "^10.0.0", "eslint": "^10.13.0", "tailwindcss": "^4.3.3", "ts-extras": "^3.0.0", "type-fest": "^6.0.3", "typescript": "^6.0.3" }, "optionalPeers": ["eslint", "tailwindcss"] }, "sha512-lV+PuoLZhhh731h7kIWzi0iBlE8uxF419tw+4wlSz1mAd7EeBsKLmoOihXQuDa/1okvRmoCOsPFA5bNXHxBirA=="],
 
     "@kikiutils/eslint-plugin-vue": ["@kikiutils/eslint-plugin-vue@10.13.0", "", { "dependencies": { "@eslint-community/eslint-utils": "^4.9.1", "natural-compare": "^1.4.0", "nth-check": "^2.1.1", "postcss-selector-parser": "^7.1.7", "semver": "^7.8.5", "xml-name-validator": "^5.0.0" }, "peerDependencies": { "@stylistic/eslint-plugin": "^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0", "@typescript-eslint/parser": "^7.0.0 || ^8.0.0", "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0", "vue-eslint-parser": "^10.5.1" }, "optionalPeers": ["@stylistic/eslint-plugin", "@typescript-eslint/parser"] }, "sha512-tS4DN5Y2rwiKI2/e+IneyRpQd90GvDEl+eOk0MP9Ow71gngR3lBgRJ/FNQ6Qkpb8z6X4J2wsxbKJgo8TYeD3XA=="],
 
     "@kikiutils/mongoose": ["@kikiutils/mongoose@11.2.0", "", { "dependencies": { "decimal.js": "^10.6.0", "es-toolkit": "^1.54.0", "mongoose-paginate-v2": "^1.9.5", "ts-extras": "^3.0.2", "type-fest": "^6.0.3" }, "peerDependencies": { "mongoose": "^9.13.5" } }, "sha512-YnRkBHhwEkeTyrmPCwlL40jI6zl4O+ZG4F8dPNjkO/3KByyZY2+HxwedS35MuuW1Q+7EV7IhkHsnL5UgthpOEw=="],
 
-    "@kikiutils/shared": ["@kikiutils/shared@25.2.0", "", { "dependencies": { "ts-extras": "^3.0.0", "type-fest": "^6.0.3" }, "peerDependencies": { "date-fns": "^4.4.0", "decimal.js": "^10.6.0", "element-plus": "^2.14.7", "file-type": "^22.2.0", "lru-cache": "^11.5.3", "msgpackr": "^2.1.0", "rotating-file-stream": "^4.0.0", "vue": "^3.5.44", "vue-router": ">= 4.6.4" }, "optionalPeers": ["date-fns", "decimal.js", "element-plus", "file-type", "lru-cache", "msgpackr", "rotating-file-stream", "vue", "vue-router"] }, "sha512-QRJMQ0L0dfiSWIIBsQtLn+sVIEAT01MddPvhjgg5G++jQQm+bj5SueNEpILNIFtklBMTyy3yHEABdKJUp4MGBw=="],
+    "@kikiutils/shared": ["@kikiutils/shared@26.0.0", "", { "dependencies": { "date-fns": "^4.4.0", "ts-extras": "^3.0.2", "type-fest": "^6.0.3" }, "peerDependencies": { "decimal.js": "^10.6.0", "element-plus": "^2.14.7", "file-type": "^22.2.0", "lru-cache": "^11.5.3", "msgpackr": "^2.1.0", "rotating-file-stream": "^4.0.0", "vue": "^3.5.44", "vue-router": ">= 4.6.4" }, "optionalPeers": ["decimal.js", "element-plus", "file-type", "lru-cache", "msgpackr", "rotating-file-stream", "vue", "vue-router"] }, "sha512-cCLKKE/Ms9ULJApzl+w2HviaaC+5/a7IU8FEAt26irPH/FBywSRNmtcWfQ9oYtrrTJbMBJ2oP/YJfhRFCgS/vQ=="],
 
     "@kikiutils/tsconfigs": ["@kikiutils/tsconfigs@8.1.1", "", { "peerDependencies": { "typescript": ">=6.0.0" } }, "sha512-XXZEkvznf9q15XVPhFeMwDBTK9do+k727LrNxfYTDrAlLdZPzlFq5ln5SNuobEVpw7ImYjmU/iMQlwz3/CapvQ=="],
 
@@ -356,7 +356,7 @@
 
     "asynckit": ["asynckit@0.4.0", "", {}, "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q=="],
 
-    "axios": ["axios@1.22.0", "", { "dependencies": { "follow-redirects": "^1.16.2", "form-data": "^4.0.6", "https-proxy-agent": "^5.0.1" } }, "sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g=="],
+    "axios": ["axios@1.23.0", "", { "dependencies": { "follow-redirects": "^1.16.2", "form-data": "^4.0.6", "https-proxy-agent": "^5.0.1" } }, "sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ=="],
 
     "balanced-match": ["balanced-match@4.0.4", "", {}, "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="],
 
@@ -782,7 +782,7 @@
 
     "mime-types": ["mime-types@2.1.35", "", { "dependencies": { "mime-db": "1.52.0" } }, "sha512-ZDY+bPm5zTTF+YpCrAU9nK0UgICYPT0QtT1NZWFv4s++TNkcgVaT0g6+4R2uI4MjQjzysHB1zxuWL50hzaeXiw=="],
 
-    "minimatch": ["minimatch@11.0.21", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.8", "brace-expansion": "^5.0.12" } }, "sha512-MhIDAXkYLC3dd86HJ0tXjjwa1f0KqNG9God8K4clEF1RoSPN2ewMH9qbglXX2r/ik/S1ihBgFUWYVre2jwTpVg=="],
+    "minimatch": ["minimatch@11.0.22", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.10", "brace-expansion": "^5.1.6" } }, "sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA=="],
 
     "mlly": ["mlly@1.8.2", "", { "dependencies": { "acorn": "^8.16.0", "pathe": "^2.0.3", "pkg-types": "^1.3.1", "ufo": "^1.6.3" } }, "sha512-d+ObxMQFmbt10sretNDytwt85VrbkhhUA/JBGm1MPaWJ65Cl4wOgLaB1NYvJSZ0Ef03MMEU/0xpPMXUIQ29UfA=="],
 
@@ -1032,7 +1032,7 @@
 
     "word-wrap": ["word-wrap@1.2.5", "", {}, "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA=="],
 
-    "ws.io-client": ["ws.io-client@1.2.0", "", { "dependencies": { "@kikiutils/shared": "^25.2.0", "defu": "^6.1.7", "msgpackr": "^2.1.4", "p-mutex": "^1.0.0", "type-fest": "^6.0.3", "yocto-queue": "^1.2.2" }, "peerDependencies": { "cbor-x": "^1.6.9" }, "optionalPeers": ["cbor-x"] }, "sha512-JHWkJ6VU4pAg6LwwkVd7GwDVplNv+iss2p8lqPMEZ7AYi+NkREjQrECsbjAEaFOASphQfCSpWdpWzHe2p5hQMA=="],
+    "ws.io-client": ["ws.io-client@1.2.1", "", { "dependencies": { "@kikiutils/shared": "^26.0.0", "defu": "^6.1.7", "msgpackr": "^2.1.4", "p-mutex": "^1.0.0", "type-fest": "^6.0.3", "yocto-queue": "^1.2.2" }, "peerDependencies": { "cbor-x": "^1.6.9" }, "optionalPeers": ["cbor-x"] }, "sha512-EE4CQ3/RUBTwo+7Z3hNAamxcgFUi5mvaoyAzD5ULNJGzCK1PVPSncJXbfSc288KjMUWcfxyUFa3ohmqdKJB2GQ=="],
 
     "xml-name-validator": ["xml-name-validator@5.0.0", "", {}, "sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg=="],
 
