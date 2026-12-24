@@ -222,11 +222,14 @@ async function handlePublishOutboxEventFailure(outboxEvent: LeanedJobOutboxEvent
 async function processOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
     try {
         if (!await publishOutboxEvent(outboxEvent)) return;
-        await deletePublishedOutboxEvent(outboxEvent);
     } catch (error) {
         logger.error('process outbox event error:', error);
         if (!signal.aborted) await handlePublishOutboxEventFailure(outboxEvent, error);
+        return;
     }
+
+    // Not a publish failure if this throws: the lease expires and the event is published again under the same job ID.
+    await deletePublishedOutboxEvent(outboxEvent);
 }
 
 async function publishOutboxEvent(outboxEvent: LeanedJobOutboxEvent) {
