@@ -17,10 +17,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#058d7d3d649c02a2ed998d47f31588541496d944",
-    "@kikiutils/mongoose": "^11.2.0",
+    "@kcs-project/pack": "git+https://github.com/kiki-core-stack/pack#64d5d79b0c47c60de33bdfa3d2b5411dec2843a4",
+    "@kikiutils/mongoose": "^11.3.0",
     "@kikiutils/shared": "^26.0.0",
-    "bullmq": "^6.9.0",
+    "bullmq": "^6.9.1",
     "es-toolkit": "^1.54.0",
     "mongoose": "^9.13.6",
     "nanoid": "^6.0.2",
@@ -32,7 +32,7 @@
     "@kikiutils/tsconfigs": "^8.1.1",
     "@types/bun": "^1.5.0",
     "eslint": "^10.17.0",
-    "knip": "^6.57.0",
+    "knip": "^6.58.0",
     "nodemon": "^3.1.14",
     "pretty-bytes": "^7.2.0",
     "type-fest": "^6.0.3",
