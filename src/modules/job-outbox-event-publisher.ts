@@ -17,6 +17,7 @@ import type {
 } from 'mongoose';
 import { Types } from 'mongoose';
 import { nanoid } from 'nanoid';
+import type { SetRequired } from 'type-fest';
 
 import type { ServiceModule } from '@/libs/service-module';
 import { runCleanups } from '@/libs/service-module';
@@ -26,7 +27,10 @@ import type { SendChannelModule } from './send-channel';
 import { smsModule } from './sms';
 
 // Every event handled here comes from claimNextOutboxEvent, which sets publishClaimId.
-type LeanedJobOutboxEvent = GetLeanResultType<JobOutboxEvent, JobOutboxEventDocument, 'findOne'> & { publishClaimId: string };
+type LeanedJobOutboxEvent = SetRequired<
+    GetLeanResultType<JobOutboxEvent, JobOutboxEventDocument, 'findOne'>,
+    'publishClaimId'
+>;
 
 // Constants/Variables
 // A missing JobType fails to compile.
